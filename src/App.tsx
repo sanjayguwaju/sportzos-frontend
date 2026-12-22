@@ -8,6 +8,7 @@ import BookingsPage from "@/pages/sme/BookingsPage";
 import CoachesPage from "@/pages/sme/CoachesPage";
 import DashboardPage from "@/pages/sme/DashboardPage";
 import EventsPage from "@/pages/sme/EventsPage";
+import LandingPage from "@/pages/sme/LandingPage";
 import MarketplacePage from "@/pages/sme/MarketplacePage";
 import PaymentsPage from "@/pages/sme/PaymentsPage";
 import VenuesPage from "@/pages/sme/VenuesPage";
@@ -17,6 +18,9 @@ import { Route, Routes } from "react-router";
 export default function App() {
   return (
     <Routes>
+      {/* Public Homepage */}
+      <Route path="/" element={<LandingPage />} />
+
       {/* Protected Dashboard Layout */}
       <Route
         element={
@@ -25,7 +29,7 @@ export default function App() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<DashboardPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/venues" element={<VenuesPage />} />
         <Route path="/bookings" element={<BookingsPage />} />
         <Route path="/coaches" element={<CoachesPage />} />

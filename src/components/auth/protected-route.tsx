@@ -24,7 +24,7 @@ export function ProtectedRoute({ children, action, subject }: ProtectedRouteProp
   }
 
   if (action && subject && !ability.can(action, subject)) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <>{children}</>;

@@ -50,7 +50,7 @@ export default function SignUpFormFields() {
         role: "player",
       });
       toast.success("Account created successfully");
-      navigate("/");
+      navigate("/dashboard");
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Registration failed");
     }

@@ -35,7 +35,7 @@ export default function SignIn() {
     try {
       await loginWithOtp(phone.trim(), otp.trim());
       toast.success("Signed in with Phone OTP");
-      navigate("/");
+      navigate("/dashboard");
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Invalid OTP");
     }

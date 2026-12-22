@@ -50,7 +50,7 @@ export default function SignInFormFields() {
     try {
       await login(data.email, data.password);
       toast.success("Signed in successfully");
-      navigate("/");
+      navigate("/dashboard");
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Invalid email or password");
     }
