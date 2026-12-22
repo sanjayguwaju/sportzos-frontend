@@ -45,7 +45,9 @@ apiClient.interceptors.response.use(
       localStorage.removeItem("sme_access_token");
       localStorage.removeItem("sme_refresh_token");
       localStorage.removeItem("sme_user");
-      if (!window.location.pathname.includes("/signin") && !window.location.pathname.includes("/signup")) {
+      const path = window.location.pathname;
+      const isPublicRoute = path === "/" || path.includes("/signin") || path.includes("/signup");
+      if (!isPublicRoute) {
         window.location.href = "/signin";
       }
     }
