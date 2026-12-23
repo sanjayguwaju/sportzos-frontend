@@ -17,6 +17,8 @@ export const adminApi = {
 export const usersApi = {
   list: () => apiClient.get("/users"),
   updateMe: (payload: Record<string, unknown>) => apiClient.patch("/users/me", payload),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    apiClient.patch("/users/me/password", { currentPassword, newPassword }),
   updateStatus: (id: string, payload: Record<string, unknown>) =>
     apiClient.patch(`/users/${id}/status`, payload),
 };
@@ -74,6 +76,7 @@ export const eventsApi = {
   list: (params?: Record<string, string>) => apiClient.get("/events", { params }),
   create: (payload: Record<string, unknown>) => apiClient.post("/events", payload),
   register: (id: string, teamName?: string) => apiClient.post(`/events/${id}/register`, { teamName }),
+  registrations: (id: string) => apiClient.get(`/events/${id}/registrations`),
   myRegistrations: () => apiClient.get("/events/registrations/me"),
   checkIn: (ticketCode: string) => apiClient.post(`/events/tickets/${ticketCode}/checkin`),
 };
@@ -89,6 +92,8 @@ export const marketplaceApi = {
     apiClient.post("/marketplace/cart/checkout", payload),
   orders: () => apiClient.get("/marketplace/orders"),
   createOrder: (payload: Record<string, unknown>) => apiClient.post("/marketplace/orders", payload),
+  updateOrderStatus: (id: string, status: string) =>
+    apiClient.patch(`/marketplace/orders/${id}/status`, { status }),
 };
 
 export const paymentsApi = {
@@ -98,6 +103,8 @@ export const paymentsApi = {
   refunds: () => apiClient.get("/payments/refunds"),
   requestRefund: (id: string, reason: string, amount?: number) =>
     apiClient.post(`/payments/${id}/refund`, { reason, amount }),
+  updateRefundStatus: (id: string, status: "completed" | "rejected") =>
+    apiClient.patch(`/payments/refunds/${id}/status`, { status }),
   settlements: () => apiClient.get("/payments/settlements"),
   generateSettlements: () => apiClient.post("/payments/settlements/generate"),
   payoutSettlement: (id: string) => apiClient.patch(`/payments/settlements/${id}/payout`, {}),

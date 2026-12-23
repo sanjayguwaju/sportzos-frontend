@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import toast from "react-hot-toast";
+import { API_ORIGIN } from "@/api/axios";
 import { authApi } from "@/api/services";
 import { type AppAbility, type UserRole, defineAbilityFor } from "@/casl/ability";
 
@@ -11,6 +12,7 @@ export interface AuthUser {
   phone?: string;
   role: UserRole;
   city?: string;
+  avatar?: string;
 }
 
 interface AuthContextValue {
@@ -18,6 +20,7 @@ interface AuthContextValue {
   ability: AppAbility;
   socket: Socket | null;
   loading: boolean;
+  refreshUser: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   loginWithOtp: (phone: string, otp: string) => Promise<void>;
   register: (payload: {
@@ -47,8 +50,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSocket(null);
       return;
     }
-    const apiBase = (import.meta.env.VITE_API_URL || "http://localhost:8085/api/v1").replace("/api/v1", "");
-    const s = io(apiBase, { auth: { userId: user.id }, withCredentials: true });
+    const s = io(API_ORIGIN, { auth: { userId: user.id }, withCredentials: true });
     s.on("notification:new", (notif: { title?: string; body?: string }) => {
       toast(notif.title ? `${notif.title}: ${notif.body || ""}` : "New notification");
     });
@@ -58,19 +60,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user?.id]);
 
+  const refreshUser = async () => {
+    const res = await authApi.me();
+    const u = res.data.data;
+    setUser(u);
+    localStorage.setItem("sme_user", JSON.stringify(u));
+  };
+
   useEffect(() => {
     const token = localStorage.getItem("sme_access_token");
     if (!token) {
       setLoading(false);
       return;
     }
-    authApi
-      .me()
-      .then((res) => {
-        const u = res.data.data;
-        setUser(u);
-        localStorage.setItem("sme_user", JSON.stringify(u));
-      })
+    refreshUser()
       .catch(() => {
         localStorage.removeItem("sme_access_token");
         localStorage.removeItem("sme_refresh_token");
@@ -124,7 +127,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const ability = useMemo(() => defineAbilityFor(user?.role), [user?.role]);
 
   return (
-    <AuthContext.Provider value={{ user, ability, socket, loading, login, loginWithOtp, register, logout }}>
+    <AuthContext.Provider value={{ user, ability, socket, loading, refreshUser, login, loginWithOtp, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

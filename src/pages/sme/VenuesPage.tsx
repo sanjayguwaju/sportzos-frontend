@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import toast from "react-hot-toast";
 import { bookingsApi, reviewsApi, uploadsApi, venuesApi } from "@/api/services";
 import { useAuth } from "@/contexts";
 
 export default function VenuesPage() {
   const { ability, socket, user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const initialSearch = searchParams.get("search") || "";
+  const initialVenueId = searchParams.get("venueId") || "";
   const [venues, setVenues] = useState<any[]>([]);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [showForm, setShowForm] = useState(false);
   const [selectedVenue, setSelectedVenue] = useState<any | null>(null);
   const [slotDate, setSlotDate] = useState(new Date().toISOString().slice(0, 10));
@@ -35,13 +39,23 @@ export default function VenuesPage() {
   const [peakRule, setPeakRule] = useState({ label: "Peak Evening", startTime: "17:00", endTime: "21:00", multiplier: "1.25" });
   const [newCourt, setNewCourt] = useState({ name: "", sportType: "Futsal", hourlyRate: "1800" });
 
-  const loadVenues = () => {
-    venuesApi.list(search ? { search } : undefined).then((res) => setVenues(res.data.data || []));
+  const loadVenues = (q?: string) => {
+    const query = q !== undefined ? q : search;
+    venuesApi.list(query ? { search: query } : undefined).then((res) => {
+      const list = res.data.data || [];
+      setVenues(list);
+      if (initialVenueId && !selectedVenue) {
+        const match = list.find((v: any) => v._id === initialVenueId);
+        if (match) loadSlots(match, slotDate);
+      }
+    });
   };
 
   useEffect(() => {
-    loadVenues();
-  }, []);
+    const q = searchParams.get("search") || "";
+    setSearch(q);
+    loadVenues(q);
+  }, [searchParams]);
 
   const loadSlots = (venue: any, date: string, resourceName?: string) => {
     const resName = resourceName || venue.resources?.[0]?.name || "Main Court";
@@ -167,25 +181,49 @@ export default function VenuesPage() {
     loadVenues();
   };
 
-  const saveSchedule = async () => {
+  const removeCourt = async (idx: number) => {
+    if (!manageVenue) return;
+    const updated = (manageVenue.resources || []).filter((_: any, i: number) => i !== idx);
+    await venuesApi.updateResources(manageVenue._id, updated);
+    toast.success("Court removed");
+    setManageVenue({ ...manageVenue, resources: updated });
+    loadVenues();
+  };
+
+  const saveSchedule = async (addNewRule = false) => {
     if (!manageVenue) return;
     const blockedDates = blockedDatesInput
       .split(",")
       .map((d) => d.trim())
       .filter(Boolean);
-    const pricingRules = [
-      ...(manageVenue.pricingRules || []),
-      {
-        label: peakRule.label,
-        startTime: peakRule.startTime,
-        endTime: peakRule.endTime,
-        multiplier: Number(peakRule.multiplier),
-        daysOfWeek: [],
-      },
-    ];
+    const pricingRules = addNewRule
+      ? [
+          ...(manageVenue.pricingRules || []),
+          {
+            label: peakRule.label,
+            startTime: peakRule.startTime,
+            endTime: peakRule.endTime,
+            multiplier: Number(peakRule.multiplier),
+            daysOfWeek: [],
+          },
+        ]
+      : manageVenue.pricingRules || [];
     await venuesApi.updateSchedule(manageVenue._id, { blockedDates, pricingRules });
     toast.success("Schedule & pricing updated");
-    setManageVenue(null);
+    setManageVenue({ ...manageVenue, blockedDates, pricingRules });
+    loadVenues();
+  };
+
+  const removePricingRule = async (idx: number) => {
+    if (!manageVenue) return;
+    const pricingRules = (manageVenue.pricingRules || []).filter((_: any, i: number) => i !== idx);
+    const blockedDates = blockedDatesInput
+      .split(",")
+      .map((d) => d.trim())
+      .filter(Boolean);
+    await venuesApi.updateSchedule(manageVenue._id, { blockedDates, pricingRules });
+    toast.success("Pricing rule removed");
+    setManageVenue({ ...manageVenue, pricingRules });
     loadVenues();
   };
 
@@ -341,6 +379,11 @@ export default function VenuesPage() {
               >
                 <div>{s.startTime}</div>
                 <div className="text-[10px]">NPR {s.hourlyRate}</div>
+                {s.pricingLabel && s.pricingLabel !== "Standard" && (
+                  <div className="text-[9px] font-semibold text-amber-600 dark:text-amber-400">
+                    {s.pricingLabel}
+                  </div>
+                )}
                 <div className="mt-0.5 text-[10px] capitalize">{s.status}</div>
               </button>
             ))}
@@ -357,6 +400,23 @@ export default function VenuesPage() {
             <button onClick={() => setManageVenue(null)} className="text-xs text-gray-500">
               Close
             </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {(manageVenue.resources || []).map((r: any, idx: number) => (
+              <span
+                key={`${r.name}-${idx}`}
+                className="inline-flex items-center gap-2 rounded-lg bg-gray-100 px-3 py-1 text-xs font-medium text-gray-800 dark:bg-gray-800 dark:text-gray-200"
+              >
+                {r.name} ({r.sportType}) · NPR {r.hourlyRate}/hr
+                <button
+                  type="button"
+                  onClick={() => removeCourt(idx)}
+                  className="text-red-500 hover:underline"
+                >
+                  ×
+                </button>
+              </span>
+            ))}
           </div>
           <div className="grid gap-3 sm:grid-cols-4">
             <input
@@ -382,7 +442,26 @@ export default function VenuesPage() {
               + Add Court
             </button>
           </div>
-          <div className="grid gap-3 sm:grid-cols-4">
+          {manageVenue.pricingRules?.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {manageVenue.pricingRules.map((pr: any, idx: number) => (
+                <span
+                  key={`${pr.label}-${idx}`}
+                  className="inline-flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
+                >
+                  {pr.label}: {pr.startTime}-{pr.endTime} ({pr.multiplier}x)
+                  <button
+                    type="button"
+                    onClick={() => removePricingRule(idx)}
+                    className="text-red-500 hover:underline"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="grid gap-3 sm:grid-cols-5">
             <input
               placeholder="Rule Label"
               value={peakRule.label}
@@ -409,6 +488,12 @@ export default function VenuesPage() {
               onChange={(e) => setPeakRule({ ...peakRule, multiplier: e.target.value })}
               className="rounded-lg border px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             />
+            <button
+              onClick={() => saveSchedule(true)}
+              className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white"
+            >
+              + Add Peak Rule
+            </button>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <input
@@ -417,8 +502,8 @@ export default function VenuesPage() {
               onChange={(e) => setBlockedDatesInput(e.target.value)}
               className="flex-1 rounded-lg border px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             />
-            <button onClick={saveSchedule} className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white">
-              Save Schedule &amp; Pricing
+            <button onClick={() => saveSchedule(false)} className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white">
+              Save Blocked Dates
             </button>
           </div>
         </div>
@@ -510,7 +595,9 @@ export default function VenuesPage() {
                 >
                   Reviews
                 </button>
-                {(user?.role === "admin" || user?.role === "venue_owner") && (
+                {(user?.role === "admin" ||
+                  (user?.role === "venue_owner" &&
+                    (v.owner?._id === user?.id || v.owner === user?.id))) && (
                   <button
                     onClick={() => openManage(v)}
                     className="rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-medium text-gray-700 dark:border-gray-700 dark:text-gray-300"

@@ -5,10 +5,8 @@ import { authApi } from "@/api/services";
 import { useAuth } from "@/contexts";
 import { ChevronLeftIcon } from "@/icons";
 import { cn } from "@/utils";
-import AuthDivider from "../divider";
 import SignInFormFields from "./form";
 import SignInHeader from "./header";
-import { SocialButtons } from "./social-button";
 
 export default function SignIn() {
   const { loginWithOtp } = useAuth();
@@ -17,9 +15,11 @@ export default function SignIn() {
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
 
   const handleSendOtp = async () => {
     if (!phone.trim()) return toast.error("Enter your phone number");
+    setSendingOtp(true);
     try {
       const res = await authApi.sendOtp(phone.trim());
       setOtpSent(true);
@@ -27,6 +27,8 @@ export default function SignIn() {
       toast.success(devOtp ? `OTP sent (Dev OTP: ${devOtp})` : "OTP sent to your phone");
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Failed to send OTP");
+    } finally {
+      setSendingOtp(false);
     }
   };
 
@@ -49,7 +51,7 @@ export default function SignIn() {
           className="inline-flex items-center text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
         >
           <ChevronLeftIcon className="rtl:rotate-180" />
-          Back to dashboard
+          Back to home
         </Link>
       </div>
 
@@ -58,16 +60,15 @@ export default function SignIn() {
           <SignInHeader />
 
           <div>
-            <SocialButtons />
-            <AuthDivider />
-
-            <div className="mb-4 flex gap-2 rounded-lg bg-gray-100 p-1 text-xs font-medium dark:bg-gray-800">
+            <div className="mb-5 flex gap-2 rounded-lg bg-gray-100 p-1 text-xs font-medium dark:bg-gray-800">
               <button
                 type="button"
                 onClick={() => setOtpMode(false)}
                 className={cn(
-                  "flex-1 rounded-md py-1.5 transition",
-                  !otpMode ? "bg-white text-gray-900 shadow-xs dark:bg-gray-900 dark:text-white" : "text-gray-500"
+                  "flex-1 rounded-md py-2 transition",
+                  !otpMode
+                    ? "bg-white text-gray-900 shadow-xs dark:bg-gray-900 dark:text-white"
+                    : "text-gray-500"
                 )}
               >
                 Email &amp; Password
@@ -76,8 +77,10 @@ export default function SignIn() {
                 type="button"
                 onClick={() => setOtpMode(true)}
                 className={cn(
-                  "flex-1 rounded-md py-1.5 transition",
-                  otpMode ? "bg-white text-gray-900 shadow-xs dark:bg-gray-900 dark:text-white" : "text-gray-500"
+                  "flex-1 rounded-md py-2 transition",
+                  otpMode
+                    ? "bg-white text-gray-900 shadow-xs dark:bg-gray-900 dark:text-white"
+                    : "text-gray-500"
                 )}
               >
                 Phone OTP
@@ -85,7 +88,7 @@ export default function SignIn() {
             </div>
 
             {!otpMode ? (
-              <SignInFormFields />
+              <SignInFormFields onSwitchToOtp={() => setOtpMode(true)} />
             ) : (
               <form onSubmit={handleVerifyOtp} className="space-y-4">
                 <div>
@@ -103,10 +106,11 @@ export default function SignIn() {
                     />
                     <button
                       type="button"
+                      disabled={sendingOtp}
                       onClick={handleSendOtp}
-                      className="rounded-lg bg-gray-900 px-3 py-2 text-xs font-semibold text-white dark:bg-gray-700"
+                      className="rounded-lg bg-gray-900 px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50 dark:bg-gray-700"
                     >
-                      {otpSent ? "Resend" : "Send OTP"}
+                      {sendingOtp ? "Sending..." : otpSent ? "Resend" : "Send OTP"}
                     </button>
                   </div>
                 </div>
@@ -118,7 +122,7 @@ export default function SignIn() {
                     <input
                       type="text"
                       required
-                      placeholder="Enter OTP"
+                      placeholder="Enter 6-digit OTP"
                       value={otp}
                       onChange={(e) => setOtp(e.target.value)}
                       className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"

@@ -14,7 +14,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import toast from "react-hot-toast";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { signInSchema, type SignInFormData } from "./schema";
 
 const TEST_ACCOUNTS = [
@@ -25,7 +25,7 @@ const TEST_ACCOUNTS = [
   { role: "Player", email: "player@sme.com", password: "password123" },
 ];
 
-export default function SignInFormFields() {
+export default function SignInFormFields({ onSwitchToOtp }: { onSwitchToOtp?: () => void }) {
   const [showPassword, setShowPassword] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -124,12 +124,15 @@ export default function SignInFormFields() {
             Keep me logged in
           </FieldLabel>
         </Field>
-        <Link
-          to="/reset-password"
-          className="text-sm text-brand-500 hover:text-brand-600 dark:text-brand-400"
-        >
-          Forgot password?
-        </Link>
+        {onSwitchToOtp && (
+          <button
+            type="button"
+            onClick={onSwitchToOtp}
+            className="text-sm text-brand-500 hover:text-brand-600 dark:text-brand-400"
+          >
+            Sign in with Phone OTP?
+          </button>
+        )}
       </div>
 
       <div>

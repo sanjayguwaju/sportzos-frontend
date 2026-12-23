@@ -1,14 +1,16 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import toast from "react-hot-toast";
 import { adminApi, notificationsApi } from "@/api/services";
+import { useAuth } from "@/contexts";
 
 export default function DashboardPage() {
+  const { socket } = useAuth();
   const [data, setData] = useState<any>(null);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const load = () => {
+  const load = useCallback(() => {
     Promise.all([adminApi.dashboard(), notificationsApi.list()])
       .then(([dashRes, notifRes]) => {
         setData(dashRes.data.data);
@@ -16,11 +18,25 @@ export default function DashboardPage() {
       })
       .catch(() => toast.error("Failed to load dashboard"))
       .finally(() => setLoading(false));
-  };
+  }, []);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
+
+  useEffect(() => {
+    if (!socket) return;
+    const onNew = () => load();
+    socket.on("notification:new", onNew);
+    return () => {
+      socket.off("notification:new", onNew);
+    };
+  }, [socket, load]);
+
+  const markRead = async (id: string) => {
+    await notificationsApi.markRead(id);
+    load();
+  };
 
   const markAllRead = async () => {
     await notificationsApi.markAllRead();
@@ -143,17 +159,19 @@ export default function DashboardPage() {
           ) : (
             <div className="space-y-3">
               {notifications.slice(0, 6).map((n) => (
-                <div
+                <button
                   key={n._id}
-                  className={`rounded-xl border p-3 text-xs ${
+                  type="button"
+                  onClick={() => !n.isRead && markRead(n._id)}
+                  className={`w-full rounded-xl border p-3 text-left text-xs transition ${
                     n.isRead
                       ? "border-gray-100 bg-gray-50/50 dark:border-gray-800 dark:bg-transparent"
-                      : "border-brand-200 bg-brand-50/40 dark:border-brand-500/30 dark:bg-brand-500/10"
+                      : "border-brand-200 bg-brand-50/40 hover:bg-brand-50 dark:border-brand-500/30 dark:bg-brand-500/10"
                   }`}
                 >
                   <p className="font-semibold text-gray-900 dark:text-white">{n.title}</p>
                   <p className="mt-0.5 text-gray-600 dark:text-gray-400">{n.body}</p>
-                </div>
+                </button>
               ))}
             </div>
           )}

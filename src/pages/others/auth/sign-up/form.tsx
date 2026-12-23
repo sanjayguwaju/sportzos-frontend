@@ -8,8 +8,8 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { EyeCloseIcon, EyeIcon } from "@/icons";
 import { useAuth } from "@/contexts";
+import { EyeCloseIcon, EyeIcon } from "@/icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -34,6 +34,9 @@ export default function SignUpFormFields() {
       fname: "",
       lname: "",
       email: "",
+      phone: "",
+      city: "Kathmandu",
+      role: "player",
       password: "",
       confirmPassword: "",
       terms: false,
@@ -46,8 +49,10 @@ export default function SignUpFormFields() {
       await registerUser({
         name: `${data.fname} ${data.lname}`.trim(),
         email: data.email,
+        phone: data.phone || undefined,
+        city: data.city || "Kathmandu",
         password: data.password,
-        role: "player",
+        role: data.role,
       });
       toast.success("Account created successfully");
       navigate("/dashboard");
@@ -57,12 +62,8 @@ export default function SignUpFormFields() {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit(handleFormSubmit)}
-      className="space-y-5"
-      noValidate
-    >
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4" noValidate>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field data-invalid={Boolean(errors.fname)}>
           <FieldLabel className="mb-1.5 block">
             First Name <span className="text-red-500">*</span>
@@ -70,7 +71,7 @@ export default function SignUpFormFields() {
           <Input
             {...register("fname")}
             type="text"
-            placeholder="Enter your first name"
+            placeholder="First name"
             aria-invalid={errors.fname ? "true" : undefined}
           />
           <FieldError errors={[errors.fname]} />
@@ -83,7 +84,7 @@ export default function SignUpFormFields() {
           <Input
             {...register("lname")}
             type="text"
-            placeholder="Enter your last name"
+            placeholder="Last name"
             aria-invalid={errors.lname ? "true" : undefined}
           />
           <FieldError errors={[errors.lname]} />
@@ -97,11 +98,36 @@ export default function SignUpFormFields() {
         <Input
           {...register("email")}
           type="email"
-          placeholder="Enter your email"
+          placeholder="you@example.com"
           aria-invalid={errors.email ? "true" : undefined}
         />
         <FieldError errors={[errors.email]} />
       </Field>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Field>
+          <FieldLabel className="mb-1.5 block">Role</FieldLabel>
+          <select
+            {...register("role")}
+            className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+          >
+            <option value="player">Player</option>
+            <option value="venue_owner">Venue Owner</option>
+            <option value="coach">Coach</option>
+            <option value="organizer">Organizer</option>
+          </select>
+        </Field>
+
+        <Field>
+          <FieldLabel className="mb-1.5 block">Phone</FieldLabel>
+          <Input {...register("phone")} type="text" placeholder="98XXXXXXXX" />
+        </Field>
+
+        <Field>
+          <FieldLabel className="mb-1.5 block">City</FieldLabel>
+          <Input {...register("city")} type="text" placeholder="Kathmandu" />
+        </Field>
+      </div>
 
       <Field data-invalid={Boolean(errors.password)}>
         <FieldLabel className="mb-1.5 block">
@@ -111,7 +137,7 @@ export default function SignUpFormFields() {
           <InputGroupInput
             {...register("password")}
             type={showPassword ? "text" : "password"}
-            placeholder="Enter your password"
+            placeholder="At least 6 characters"
             aria-invalid={errors.password ? "true" : undefined}
           />
           <InputGroupAddon align="inline-end">
@@ -121,11 +147,7 @@ export default function SignUpFormFields() {
               aria-label={showPassword ? "Hide password" : "Show password"}
               className="text-gray-500 dark:text-gray-400"
             >
-              {showPassword ? (
-                <EyeIcon className="text-current" />
-              ) : (
-                <EyeCloseIcon className="text-current" />
-              )}
+              {showPassword ? <EyeIcon className="text-current" /> : <EyeCloseIcon className="text-current" />}
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
@@ -147,11 +169,7 @@ export default function SignUpFormFields() {
             <InputGroupButton
               size="icon-xs"
               onClick={() => setShowConfirmPassword((prev) => !prev)}
-              aria-label={
-                showConfirmPassword
-                  ? "Hide confirm password"
-                  : "Show confirm password"
-              }
+              aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
               className="text-gray-500 dark:text-gray-400"
             >
               {showConfirmPassword ? (
@@ -165,11 +183,7 @@ export default function SignUpFormFields() {
         <FieldError errors={[errors.confirmPassword]} />
       </Field>
 
-      <Field
-        orientation="horizontal"
-        className="items-start gap-3"
-        data-invalid={Boolean(errors.terms)}
-      >
+      <Field orientation="horizontal" className="items-start gap-3" data-invalid={Boolean(errors.terms)}>
         <Controller
           control={control}
           name="terms"
@@ -188,27 +202,15 @@ export default function SignUpFormFields() {
             htmlFor="terms"
             className="inline-block cursor-pointer text-sm font-normal text-gray-500 dark:text-gray-400"
           >
-            By creating an account means you agree to the{" "}
-            <span className="text-gray-800 dark:text-white/90">
-              Terms and Conditions,
-            </span>{" "}
-            and our{" "}
-            <span className="text-gray-800 dark:text-white">
-              Privacy Policy
-            </span>
+            I agree to the SportzOS Terms of Service and Privacy Policy.
           </FieldLabel>
           <FieldError errors={[errors.terms]} />
         </div>
       </Field>
 
       <div>
-        <Button
-          className="w-full"
-          size="lg"
-          type="submit"
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? "Signing Up..." : "Sign Up"}
+        <Button className="w-full" size="lg" type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Creating Account..." : "Sign Up"}
         </Button>
       </div>
     </form>

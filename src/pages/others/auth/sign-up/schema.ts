@@ -9,7 +9,10 @@ export const signUpSchema = z
       .trim()
       .min(1, "Email is required")
       .email("Please enter a valid email address"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
+    phone: z.string().trim().optional(),
+    city: z.string().trim().optional(),
+    role: z.enum(["player", "venue_owner", "coach", "organizer"]),
+    password: z.string().min(6, "Password must be at least 6 characters"),
     confirmPassword: z.string().min(1, "Please confirm your password"),
     terms: z.boolean().refine((val) => val === true, {
       message: "You must agree to the Terms and Conditions",

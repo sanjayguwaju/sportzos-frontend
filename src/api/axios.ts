@@ -1,6 +1,8 @@
 import axios from "axios";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8085/api/v1";
+export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8085/api/v1";
+export const API_ORIGIN = API_URL.replace(/\/api\/v1\/?$/, "");
+export const API_DOCS_URL = `${API_ORIGIN}/reference`;
 
 export const apiClient = axios.create({
   baseURL: API_URL,

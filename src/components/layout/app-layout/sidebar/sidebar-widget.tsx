@@ -1,3 +1,5 @@
+import { API_DOCS_URL } from "@/api/axios";
+
 export default function SidebarWidget() {
   return (
     <div className="mx-auto rounded-2xl bg-gray-50 px-4 py-5 text-center dark:bg-white/3">
@@ -8,7 +10,7 @@ export default function SidebarWidget() {
         Explore endpoints, schemas, and test requests with Scalar.
       </p>
       <a
-        href="http://localhost:8085/reference"
+        href={API_DOCS_URL}
         target="_blank"
         rel="noreferrer"
         className="flex items-center justify-center rounded-lg bg-brand-500 p-2.5 text-xs font-medium text-white hover:bg-brand-600"

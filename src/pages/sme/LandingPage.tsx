@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { API_DOCS_URL } from "@/api/axios";
 import { coachesApi, eventsApi, venuesApi } from "@/api/services";
 import { useAuth } from "@/contexts";
 
@@ -8,11 +9,16 @@ export default function LandingPage() {
   const [venues, setVenues] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>([]);
   const [coaches, setCoaches] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    venuesApi.list().then((res) => setVenues((res.data.data || []).slice(0, 3))).catch(() => {});
-    eventsApi.list().then((res) => setEvents((res.data.data || []).slice(0, 2))).catch(() => {});
-    coachesApi.list().then((res) => setCoaches((res.data.data || []).slice(0, 3))).catch(() => {});
+    Promise.allSettled([venuesApi.list(), eventsApi.list(), coachesApi.list()])
+      .then(([vRes, eRes, cRes]) => {
+        if (vRes.status === "fulfilled") setVenues(vRes.value.data.data || []);
+        if (eRes.status === "fulfilled") setEvents(eRes.value.data.data || []);
+        if (cRes.status === "fulfilled") setCoaches(cRes.value.data.data || []);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   return (
@@ -92,16 +98,16 @@ export default function LandingPage() {
 
           <div className="mx-auto mt-14 grid max-w-3xl grid-cols-3 gap-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-gray-900">
             <div>
-              <p className="text-2xl font-bold text-brand-500">{venues.length || 3}+</p>
-              <p className="text-xs font-medium text-gray-500 dark:text-gray-400">Verified Venues</p>
+              <p className="text-2xl font-bold text-brand-500">{loading ? "…" : venues.length}</p>
+              <p className="text-xs font-medium text-gray-500 dark:text-gray-400">Active Venues</p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-brand-500">{coaches.length || 1}+</p>
+              <p className="text-2xl font-bold text-brand-500">{loading ? "…" : coaches.length}</p>
               <p className="text-xs font-medium text-gray-500 dark:text-gray-400">Certified Coaches</p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-brand-500">{events.length || 2}+</p>
-              <p className="text-xs font-medium text-gray-500 dark:text-gray-400">Active Tournaments</p>
+              <p className="text-2xl font-bold text-brand-500">{loading ? "…" : events.length}</p>
+              <p className="text-xs font-medium text-gray-500 dark:text-gray-400">Live Tournaments</p>
             </div>
           </div>
         </div>
@@ -121,32 +127,43 @@ export default function LandingPage() {
           </Link>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {venues.map((v) => (
-            <div
-              key={v._id}
-              className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900"
-            >
-              <div>
-                <div className="flex items-start justify-between">
-                  <h3 className="font-semibold text-gray-900 dark:text-white">{v.name}</h3>
-                  <span className="text-xs font-semibold text-amber-500">★ {v.rating}</span>
+        {!venues.length && !loading ? (
+          <p className="text-sm text-gray-500">No venues listed yet.</p>
+        ) : (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {venues.slice(0, 3).map((v) => (
+              <div
+                key={v._id}
+                className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900"
+              >
+                <div>
+                  {v.images?.[0] && (
+                    <img
+                      src={v.images[0]}
+                      alt={v.name}
+                      className="mb-4 h-40 w-full rounded-xl object-cover"
+                    />
+                  )}
+                  <div className="flex items-start justify-between">
+                    <h3 className="font-semibold text-gray-900 dark:text-white">{v.name}</h3>
+                    <span className="text-xs font-semibold text-amber-500">★ {v.rating}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-gray-500">{v.address}, {v.city}</p>
+                  <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">{v.description}</p>
                 </div>
-                <p className="mt-1 text-xs text-gray-500">{v.address}, {v.city}</p>
-                <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">{v.description}</p>
+                <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4 dark:border-gray-800">
+                  <span className="text-sm font-bold">NPR {v.hourlyRate}/hr</span>
+                  <Link
+                    to={user ? `/venues?venueId=${v._id}` : "/signin"}
+                    className="rounded-lg bg-brand-500 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-600"
+                  >
+                    Check Slots
+                  </Link>
+                </div>
               </div>
-              <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4 dark:border-gray-800">
-                <span className="text-sm font-bold">NPR {v.hourlyRate}/hr</span>
-                <Link
-                  to={user ? "/venues" : "/signin"}
-                  className="rounded-lg bg-brand-500 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-600"
-                >
-                  Check Slots
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Upcoming Events */}
@@ -163,50 +180,63 @@ export default function LandingPage() {
               View all events →
             </Link>
           </div>
-          <div className="grid gap-6 md:grid-cols-2">
-            {events.map((ev) => (
-              <div
-                key={ev._id}
-                className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold text-gray-900 dark:text-white">{ev.title}</h3>
-                  <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
-                    {ev.sportType}
-                  </span>
+          {!events.length && !loading ? (
+            <p className="text-sm text-gray-500">No upcoming events yet.</p>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2">
+              {events.slice(0, 2).map((ev) => (
+                <div
+                  key={ev._id}
+                  className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-semibold text-gray-900 dark:text-white">{ev.title}</h3>
+                    <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
+                      {ev.sportType}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{ev.description}</p>
+                  <div className="mt-4 flex items-center justify-between text-xs text-gray-500">
+                    <span>{ev.venueName}, {ev.city}</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                      {ev.prizePool ? `Prize: ${ev.prizePool}` : `Entry: NPR ${ev.ticketPrice}`}
+                    </span>
+                  </div>
                 </div>
-                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{ev.description}</p>
-                <div className="mt-4 flex items-center justify-between text-xs text-gray-500">
-                  <span>{ev.venueName}, {ev.city}</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    {ev.prizePool ? `Prize: ${ev.prizePool}` : `Entry: NPR ${ev.ticketPrice}`}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Coaches & Features */}
+      {/* Coaches */}
       <section id="coaches" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <h2 className="mb-8 text-2xl font-bold text-gray-900 dark:text-white">Featured Coaches</h2>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {coaches.map((c) => (
-            <div
-              key={c._id}
-              className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900"
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="font-semibold">{c.user?.name || "Coach"}</h3>
-                <span className="text-xs font-semibold text-amber-500">★ {c.rating}</span>
-              </div>
-              <p className="mt-1 text-xs text-gray-500">{c.city} · {c.experienceYears} yrs experience</p>
-              <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">{c.bio}</p>
-              <p className="mt-4 text-sm font-bold text-brand-500">NPR {c.hourlyRate}/hr</p>
-            </div>
-          ))}
+        <div className="mb-8 flex items-end justify-between">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Featured Coaches</h2>
+          <Link to={user ? "/coaches" : "/signin"} className="text-sm font-semibold text-brand-500 hover:underline">
+            Explore coaches →
+          </Link>
         </div>
+        {!coaches.length && !loading ? (
+          <p className="text-sm text-gray-500">No coaches listed yet.</p>
+        ) : (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {coaches.slice(0, 3).map((c) => (
+              <div
+                key={c._id}
+                className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-gray-900"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="font-semibold">{c.user?.name || "Coach"}</h3>
+                  <span className="text-xs font-semibold text-amber-500">★ {c.rating}</span>
+                </div>
+                <p className="mt-1 text-xs text-gray-500">{c.city} · {c.experienceYears} yrs experience</p>
+                <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">{c.bio}</p>
+                <p className="mt-4 text-sm font-bold text-brand-500">NPR {c.hourlyRate}/hr</p>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section id="features" className="border-t border-gray-100 bg-gray-50/50 py-16 dark:border-gray-900 dark:bg-gray-900/30">
@@ -233,7 +263,7 @@ export default function LandingPage() {
           <div className="flex gap-5">
             <Link to="/signin" className="hover:text-brand-500">Sign In</Link>
             <Link to="/signup" className="hover:text-brand-500">Register</Link>
-            <a href="http://localhost:8085/reference" target="_blank" rel="noreferrer" className="hover:text-brand-500">
+            <a href={API_DOCS_URL} target="_blank" rel="noreferrer" className="hover:text-brand-500">
               API Docs
             </a>
           </div>

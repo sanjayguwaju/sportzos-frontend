@@ -14,13 +14,21 @@ import { useTranslations } from "@/i18n";
 import { HorizontalDotsIcon, MenuTwoIcon, SearchIcon, XIcon } from "@/icons";
 import { cn } from "@/utils";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 export default function AppHeader() {
   const t = useTranslations("header");
+  const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
   const { openMobile, toggleSidebar } = useSidebar();
+
+  const handleGlobalSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    navigate(q ? `/venues?search=${encodeURIComponent(q)}` : "/venues");
+  };
 
   const toggleApplicationMenu = () => {
     setApplicationMenuOpen(!isApplicationMenuOpen);
@@ -78,7 +86,7 @@ export default function AppHeader() {
           </Button>
 
           <div className="hidden xl:block">
-            <form onSubmit={(e) => e.preventDefault()}>
+            <form onSubmit={handleGlobalSearch}>
               <Field className="xl:w-107.5">
                 <InputGroup className="border-gray-200 bg-transparent dark:border-gray-800 dark:bg-white/3">
                   <InputGroupAddon align="inline-start">
@@ -87,7 +95,9 @@ export default function AppHeader() {
                   <InputGroupInput
                     ref={inputRef}
                     type="text"
-                    placeholder={t("searchPlaceholder")}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search venues by name... (Press Enter)"
                     className="text-gray-800 placeholder:text-gray-400 dark:text-white/90 dark:placeholder:text-white/30"
                   />
                   <InputGroupAddon align="inline-end">

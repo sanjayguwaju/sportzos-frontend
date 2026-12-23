@@ -1,5 +1,6 @@
 import { Sidebar, SidebarContent, useSidebar } from "@/components/ui/sidebar";
-import { useState } from "react";
+import { useAuth } from "@/contexts";
+import { useMemo, useState } from "react";
 import { useLocation } from "react-router";
 import { navItems, othersItems, supportItems } from "./data";
 import AppSidebarHeader from "./sidebar-header";
@@ -33,10 +34,27 @@ const findMatchingSubmenu = (path: string) => {
 };
 
 export default function AppSidebar() {
+  const { ability } = useAuth();
   const { open, isMobile, isHovered } = useSidebar();
   const { pathname } = useLocation();
 
   const showContent = open || isHovered || isMobile;
+
+  const filteredSections = useMemo(
+    () =>
+      menuSections
+        .map((section) => ({
+          ...section,
+          items: section.items.filter((item) => {
+            if (item.path === "/admin") {
+              return ability.can("manage", "Admin");
+            }
+            return true;
+          }),
+        }))
+        .filter((section) => section.items.length > 0),
+    [ability]
+  );
 
   const [openSubmenu, setOpenSubmenu] = useState<{
     type: MenuType;
@@ -62,9 +80,7 @@ export default function AppSidebar() {
     });
   };
 
-  const activeSections = menuSections.filter(
-    (section) => section.items.length > 0,
-  );
+  const activeSections = filteredSections;
 
   return (
     <Sidebar side="left" collapsible="icon">
@@ -88,7 +104,7 @@ export default function AppSidebar() {
           </div>
         </nav>
 
-        <SidebarWidget />
+        {showContent && <SidebarWidget />}
       </SidebarContent>
     </Sidebar>
   );

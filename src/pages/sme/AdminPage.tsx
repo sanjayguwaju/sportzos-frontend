@@ -2,15 +2,19 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { adminApi, paymentsApi, usersApi, venuesApi } from "@/api/services";
 
+const ROLES = ["admin", "venue_owner", "coach", "organizer", "player"];
+
 export default function AdminPage() {
   const [users, setUsers] = useState<any[]>([]);
   const [venues, setVenues] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [stats, setStats] = useState<any>(null);
 
   const loadData = () => {
     usersApi.list().then((res) => setUsers(res.data.data || []));
     venuesApi.list().then((res) => setVenues(res.data.data || []));
     adminApi.auditLogs().then((res) => setAuditLogs(res.data.data || []));
+    adminApi.dashboard().then((res) => setStats(res.data.data?.stats || null));
   };
 
   useEffect(() => {
@@ -30,10 +34,20 @@ export default function AdminPage() {
   const toggleUser = async (id: string, isActive: boolean) => {
     try {
       await usersApi.updateStatus(id, { isActive: !isActive });
-      toast.success("User updated");
+      toast.success("User status updated");
       loadData();
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Action failed");
+    }
+  };
+
+  const changeUserRole = async (id: string, role: string) => {
+    try {
+      await usersApi.updateStatus(id, { role });
+      toast.success(`Role updated to ${role.replace("_", " ")}`);
+      loadData();
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "Role update failed");
     }
   };
 
@@ -62,7 +76,7 @@ export default function AdminPage() {
         <div>
           <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">Admin Console</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Venue approvals, user management, Redis cache control, settlements, and audit logs.
+            Venue approvals, user &amp; role management, Redis cache control, settlements, and audit logs.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -80,6 +94,27 @@ export default function AdminPage() {
           </button>
         </div>
       </div>
+
+      {stats && (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3">
+            <p className="text-xs text-gray-500">Total Users</p>
+            <p className="mt-1 text-xl font-bold text-gray-900 dark:text-white">{stats.totalUsers}</p>
+          </div>
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3">
+            <p className="text-xs text-gray-500">Pending Venues</p>
+            <p className="mt-1 text-xl font-bold text-amber-600">{stats.pendingVenues}</p>
+          </div>
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3">
+            <p className="text-xs text-gray-500">Pending Refunds</p>
+            <p className="mt-1 text-xl font-bold text-red-600">{stats.pendingRefunds}</p>
+          </div>
+          <div className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3">
+            <p className="text-xs text-gray-500">Pending Settlements</p>
+            <p className="mt-1 text-xl font-bold text-brand-500">{stats.pendingSettlements}</p>
+          </div>
+        </div>
+      )}
 
       <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/3">
         <h2 className="mb-4 text-base font-semibold text-gray-900 dark:text-white">Venue Approvals</h2>
@@ -136,7 +171,19 @@ export default function AdminPage() {
                 <tr key={u._id}>
                   <td className="py-3 font-medium text-gray-900 dark:text-white">{u.name}</td>
                   <td className="py-3 text-gray-600 dark:text-gray-400">{u.email}</td>
-                  <td className="py-3 capitalize text-gray-600 dark:text-gray-400">{u.role.replace("_", " ")}</td>
+                  <td className="py-3">
+                    <select
+                      value={u.role}
+                      onChange={(e) => changeUserRole(u._id, e.target.value)}
+                      className="rounded-md border border-gray-300 px-2 py-1 text-xs capitalize dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {r.replace("_", " ")}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
                   <td className="py-3">
                     <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
                       {u.isActive ? "Active" : "Inactive"}

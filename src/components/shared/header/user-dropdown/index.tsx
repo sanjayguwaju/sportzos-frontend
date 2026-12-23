@@ -10,19 +10,19 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
+import { useAuth } from "@/contexts";
 import { useChangeLocale, useLocale, useTranslations } from "@/i18n";
 import { getLanguage, languages } from "@/i18n/languages";
 import type { Locale } from "@/i18n/routing";
 import {
+  CalendarIcon,
   ChevronDownIcon,
-  GearIcon,
+  DollarIcon,
   GlobeIcon,
-  InfoCircleIcon,
   LogOutIcon,
   UserCircleIcon,
 } from "@/icons";
-import { cn } from "@/utils";
-import { useAuth } from "@/contexts";
+import { cn, getInitials } from "@/utils";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
@@ -46,50 +46,63 @@ export default function UserDropdown() {
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger className="dropdown-toggle flex items-center text-gray-700 dark:text-gray-400">
-        <span className="me-3 h-11 w-11 overflow-hidden rounded-lg">
-          <img src="/images/user/owner.png" alt="User" className="size-11" />
-        </span>
+        {user?.avatar ? (
+          <span className="me-3 h-10 w-10 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
+            <img src={user.avatar} alt={user.name} className="size-10 object-cover" />
+          </span>
+        ) : (
+          <span className="me-3 flex h-10 w-10 items-center justify-center rounded-lg bg-brand-500 text-sm font-bold text-white">
+            {getInitials(user?.name || "U")}
+          </span>
+        )}
 
-        <span className="me-1 block text-sm font-medium">{user?.name?.split(" ")[0] || "User"}</span>
+        <span className="me-1 block text-sm font-medium text-gray-800 dark:text-gray-200">
+          {user?.name?.split(" ")[0] || "Account"}
+        </span>
 
         <ChevronDownIcon
           className={cn(
             "size-5 text-gray-500 duration-200 dark:text-gray-400",
-            isOpen ? "rotate-180" : "rotate-0",
+            isOpen ? "rotate-180" : "rotate-0"
           )}
         />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" sideOffset={12} className="w-65 p-3">
         <div className="px-3 py-2">
-          <span className="block text-sm font-medium text-gray-700 dark:text-gray-400">
-            {user?.name || "SME User"}
+          <span className="block text-sm font-semibold text-gray-800 dark:text-white">
+            {user?.name}
           </span>
-          <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-            {user?.email || "user@sme.com"} · {user?.role?.replace("_", " ")}
+          <span className="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">
+            {user?.email}
           </span>
+          {user?.role && (
+            <span className="mt-1.5 inline-block rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium capitalize text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+              {user.role.replace("_", " ")}
+            </span>
+          )}
         </div>
 
         <DropdownMenuSeparator />
 
         <DropdownMenuItem render={<Link to="/profile" />}>
-          <UserCircleIcon className="size-6" />
-          {t("editProfile")}
+          <UserCircleIcon className="size-5" />
+          Profile &amp; Security
         </DropdownMenuItem>
 
-        <DropdownMenuItem render={<Link to="/profile" />}>
-          <GearIcon className="size-6" />
-          {t("accountSettings")}
+        <DropdownMenuItem render={<Link to="/bookings" />}>
+          <CalendarIcon className="size-5" />
+          My Bookings
         </DropdownMenuItem>
 
-        <DropdownMenuItem render={<Link to="/profile" />}>
-          <InfoCircleIcon className="size-6" />
-          {t("support")}
+        <DropdownMenuItem render={<Link to="/payments" />}>
+          <DollarIcon className="size-5" />
+          Payments &amp; Refunds
         </DropdownMenuItem>
 
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
-            <GlobeIcon className="size-6" />
+            <GlobeIcon className="size-5" />
             <span>{t("language")}</span>
             <Badge
               variant="light"
@@ -115,7 +128,7 @@ export default function UserDropdown() {
                     className={cn(
                       "flex items-center justify-between gap-2",
                       isSelected &&
-                        "bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400",
+                        "bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400"
                     )}
                   >
                     <span className="flex items-center gap-2">
@@ -124,22 +137,12 @@ export default function UserDropdown() {
                           "size-1.5 shrink-0 rounded-full transition-opacity",
                           isSelected
                             ? "bg-brand-500 opacity-100 dark:bg-brand-400"
-                            : "opacity-0",
+                            : "opacity-0"
                         )}
                       />
                       <FlagIcon className="size-5 shrink-0 overflow-hidden rounded-full" />
                       <span className="truncate">{language.name}</span>
                     </span>
-
-                    {language.badge && (
-                      <Badge
-                        variant="light"
-                        color="warning"
-                        className="rounded text-xs"
-                      >
-                        {language.badge}
-                      </Badge>
-                    )}
                   </DropdownMenuItem>
                 );
               })}

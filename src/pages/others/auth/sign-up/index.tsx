@@ -1,10 +1,8 @@
 import { Link } from "react-router";
 import { ChevronLeftIcon } from "@/icons";
 import { cn } from "@/utils";
-import AuthDivider from "../divider";
 import SignUpFormFields from "./form";
 import SignUpHeader from "./header";
-import { SocialButtons } from "./social-button";
 
 export default function SignUp() {
   return (
@@ -19,7 +17,7 @@ export default function SignUp() {
           className="inline-flex items-center text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
         >
           <ChevronLeftIcon className="rtl:rotate-180" />
-          Back to dashboard
+          Back to home
         </Link>
       </div>
 
@@ -28,8 +26,6 @@ export default function SignUp() {
           <SignUpHeader />
 
           <div>
-            <SocialButtons />
-            <AuthDivider />
             <SignUpFormFields />
 
             <div className="mt-5">
