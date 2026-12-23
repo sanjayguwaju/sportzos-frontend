@@ -11,22 +11,35 @@ import {
 import { useAuth } from "@/contexts";
 import { EyeCloseIcon, EyeIcon } from "@/icons";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import toast from "react-hot-toast";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { signUpSchema, type SignUpFormData } from "./schema";
+
+const VALID_ROLES = new Set<SignUpFormData["role"]>([
+  "player",
+  "venue_owner",
+  "coach",
+  "organizer",
+]);
 
 export default function SignUpFormFields() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { register: registerUser } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const rawRole = searchParams.get("role") as SignUpFormData["role"] | null;
+  const initialRole: SignUpFormData["role"] =
+    rawRole && VALID_ROLES.has(rawRole) ? rawRole : "player";
 
   const {
     register,
     handleSubmit,
     control,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<SignUpFormData>({
     resolver: zodResolver(signUpSchema),
@@ -36,13 +49,19 @@ export default function SignUpFormFields() {
       email: "",
       phone: "",
       city: "Kathmandu",
-      role: "player",
+      role: initialRole,
       password: "",
       confirmPassword: "",
       terms: false,
     },
     mode: "onTouched",
   });
+
+  useEffect(() => {
+    if (rawRole && VALID_ROLES.has(rawRole)) {
+      setValue("role", rawRole);
+    }
+  }, [rawRole, setValue]);
 
   const handleFormSubmit = async (data: SignUpFormData) => {
     try {
